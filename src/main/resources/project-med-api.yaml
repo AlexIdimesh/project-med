@@ -1,0 +1,113 @@
+openapi: 3.0.3
+info:
+  title: Title
+  description: Title
+  version: 1.0.0
+servers:
+  - url: 'https://project-med:8080'
+paths:
+  /api/tasks:
+    post:
+      tags:
+        - task
+      summary: Создание задачи (обычной или периодической)
+      operationId: createTask
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTaskRequest'
+      responses:
+        '201':
+          description: Create
+        '400':
+          description: Bad request
+        '422':
+          description: Unprocessable entity
+
+components:
+  schemas:
+    CreateTaskRequest:
+      type: object
+      required:
+        - title
+        - scheduledAt
+      properties:
+        title:
+          type: string
+          maxLength: 200
+          minLength: 1
+          description: "Название задачи"
+          example: "Позвонить пациенту"
+        description:
+          type: string
+          maxLength: 1000
+          description: "Описание задачи"
+          example: "ФИО: Иванов Иван Иванович, г/р: 15.05.1975"
+        status:
+          type: string
+          enum:
+            - NEW
+            - IN_PROGRESS
+            - COMPLETED
+            - CANCELLED
+          default: NEW
+          description: "Статус задачи"
+        scheduledAt:
+          type: string
+          description: "Срок выполнения (первой задачи, если задача периодическая)"
+        repeatConfig:
+          $ref: '#/components/schemas/RepeatConfig'
+    RepeatConfig:
+      type: object
+      required:
+        - repeatType
+      properties:
+        repeatType:
+          type: string
+          enum:
+            - NONE
+            - DAILY
+            - MONTHLY
+            - EXPLICIT_DATES
+            - PARITY_DAYS
+          description: |
+            Тип повторения:
+            - NONE: обычная задача без повторения
+            - DAILY: каждый N-й день
+            - MONTHLY: каждый месяц в определенное число
+            - EXPLICIT_DATES: на конкретные даты
+            - PARITY_DAYS: четные/нечетные дни месяца
+        interval:
+          type: integer
+          minimum: 1
+          maximum: 365
+          description: "Периодичность в днях (для DAILY)"
+          example: 3
+        dayOfMonth:
+          type: integer
+          minimum: 1
+          maximum: 30
+          description: "Число месяца (для MONTHLY)"
+          example: 15
+        parity:
+          type: string
+          enum:
+            - EVEN
+            - ODD
+          description: "Четность (для PARITY_DAYS)"
+        explicitDates:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+            format: date
+          description: "Список конкретных дат (для EXPLICIT_DATES)"
+          example: ["2025-10-25", "2025-11-01", "2025-12-10"]
+        endDate:
+          type: string
+          format: date
+          description: "Дата окончания генерации (опционально). Если не указана, генерировать на 30 дней вперед"
+          example: "2025-12-31"
+
